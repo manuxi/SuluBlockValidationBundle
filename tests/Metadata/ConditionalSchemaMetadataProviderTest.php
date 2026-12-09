@@ -203,6 +203,39 @@ class ConditionalSchemaMetadataProviderTest extends TestCase
         $this->assertTrue($this->isValid($schema, ['unknown' => 'u']));
     }
 
+    /**
+     * @return iterable<string, array{array<string, mixed>, bool}>
+     */
+    public static function bracketCases(): iterable
+    {
+        yield 'group: neither view' => [['view' => 'z', 'flag' => true, 'notBoth' => 'n'], true];
+        yield 'group: view a without flag' => [['view' => 'a', 'flag' => false, 'notBoth' => 'n'], true];
+        yield 'group: view b with flag needs grouped' => [['view' => 'b', 'flag' => true, 'notBoth' => 'n'], false];
+        yield 'group: view b with flag, filled' => [['view' => 'b', 'flag' => true, 'notBoth' => 'n', 'grouped' => 'g'], true];
+        yield 'negated group: both hold, not required' => [['view' => 'a', 'flag' => true, 'grouped' => 'g'], true];
+        yield 'negated group: one holds, required' => [['view' => 'z', 'flag' => true], false];
+        yield 'quoted operator: the whole value matches' => [['view' => 'x OR y', 'flag' => false, 'notBoth' => 'n'], false];
+        yield 'quoted operator: filled' => [['view' => 'x OR y', 'flag' => false, 'notBoth' => 'n', 'quoted' => 'q'], true];
+    }
+
+    /**
+     * @dataProvider bracketCases
+     *
+     * @param array<string, mixed> $data
+     */
+    public function testBracketsGroupAndQuotesKeepOperators(array $data, bool $expected): void
+    {
+        $schema = $this->schemaOf([
+            $this->field('view', false),
+            $this->field('flag', false),
+            $this->field('grouped', true, "(__parent.view == 'a' OR __parent.view == 'b') AND __parent.flag"),
+            $this->field('notBoth', true, "!(__parent.view == 'a' AND __parent.flag)"),
+            $this->field('quoted', true, "__parent.view == 'x OR y'"),
+        ]);
+
+        $this->assertSame($expected, $this->isValid($schema, $data));
+    }
+
     public function testActiveSchema(): void
     {
         $this->assertNull(ConditionalSchemaMetadataProvider::activeSchema([], []));
@@ -222,6 +255,11 @@ class ConditionalSchemaMetadataProviderTest extends TestCase
         yield 'or' => ["__parent.a == 'x' OR __parent.b", true];
         yield 'or and precedence' => ['__parent.a or __parent.b AND __parent.c', true];
         yield 'negated group' => ["!(__parent.a in ['x', 'y'])", true];
+        yield 'negated group with and' => ['!(__parent.a AND __parent.b)', true];
+        yield 'group before and' => ["(__parent.a == 'x' OR __parent.b) AND __parent.c", true];
+        yield 'two groups' => ['(__parent.a) OR (__parent.b)', true];
+        yield 'operator inside quotes is a value' => ["__parent.a == 'x AND y'", true];
+        yield 'unbalanced bracket is not understood' => ['(__parent.a OR __parent.b', false];
         yield 'never' => ['false', true];
         yield 'root name outside of the root is not understood' => ["a == 'x'", false];
         yield 'service call is not understood' => ["service('x').y", false];

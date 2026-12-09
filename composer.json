@@ -3,6 +3,11 @@
     "type": "symfony-bundle",
     "description": "Sulu admin forms: mandatory fields and block entries are only checked where their visibleCondition shows them; blocks with invalid fields open after a failed save",
     "license": "MIT",
+    "homepage": "https://github.com/manuxi/SuluBlockValidationBundle",
+    "support": {
+        "issues": "https://github.com/manuxi/SuluBlockValidationBundle/issues",
+        "source": "https://github.com/manuxi/SuluBlockValidationBundle"
+    },
     "keywords": [
         "sulu",
         "suluCms",

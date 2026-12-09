@@ -173,11 +173,11 @@ class ConditionalSchemaMetadataProvider extends SchemaMetadataProvider
     {
         $schemas = [];
         foreach ($conditions as $condition) {
-            // AND binds stronger than OR: "a OR b AND c" is "a OR (b AND c)"
+            // AND binds stronger than OR: "a OR b AND c" is "a OR (b AND c)"; brackets group
             $alternatives = [];
-            foreach (preg_split('/\s+(?:OR|\|\|)\s+/i', trim($condition)) ?: [] as $alternative) {
+            foreach (self::splitTopLevel(trim($condition), 'OR|\|\|') as $alternative) {
                 $all = [];
-                foreach (preg_split('/\s+(?:AND|&&)\s+/i', trim($alternative)) ?: [] as $part) {
+                foreach (self::splitTopLevel($alternative, 'AND|&&') as $part) {
                     $schema = self::partSchema(trim($part), $root);
                     if (null === $schema) {
                         return null;
@@ -201,8 +201,12 @@ class ConditionalSchemaMetadataProvider extends SchemaMetadataProvider
             return ['not' => new \stdClass()]; // never visible
         }
 
-        if (1 === preg_match('/^!\((.*)\)$/', $part, $m)) {
-            $inner = self::conditionSchema([$m[1]], $root);
+        if (self::isGroup($part)) {
+            return self::conditionSchema([substr($part, 1, -1)], $root);
+        }
+
+        if (str_starts_with($part, '!') && self::isGroup(ltrim(substr($part, 1)))) {
+            $inner = self::conditionSchema([substr(ltrim(substr($part, 1)), 1, -1)], $root);
 
             return null === $inner ? null : ['not' => $inner];
         }
@@ -235,6 +239,82 @@ class ConditionalSchemaMetadataProvider extends SchemaMetadataProvider
         }
 
         return null;
+    }
+
+    /**
+     * Splits at the operator only outside of brackets and quotes, so "(a OR b) AND c" stays one alternative.
+     *
+     * @return list<string>
+     */
+    private static function splitTopLevel(string $expression, string $operator): array
+    {
+        $parts = [];
+        $depth = 0;
+        $quote = null;
+        $start = 0;
+        $length = \strlen($expression);
+
+        for ($i = 0; $i < $length; ++$i) {
+            $char = $expression[$i];
+
+            if (null !== $quote) {
+                if ($char === $quote) {
+                    $quote = null;
+                }
+                continue;
+            }
+
+            if ('\'' === $char || '"' === $char) {
+                $quote = $char;
+            } elseif ('(' === $char || '[' === $char) {
+                ++$depth;
+            } elseif (')' === $char || ']' === $char) {
+                --$depth;
+            } elseif (0 === $depth && 1 === preg_match('/\G\s+(?:' . $operator . ')\s+/i', $expression, $m, 0, $i)) {
+                $parts[] = trim(substr($expression, $start, $i - $start));
+                $i += \strlen($m[0]) - 1;
+                $start = $i + 1;
+            }
+        }
+
+        $parts[] = trim(substr($expression, $start));
+
+        return $parts;
+    }
+
+    /**
+     * True if the whole part is one bracket: "(a OR b)", but not "(a) OR (b)".
+     */
+    private static function isGroup(string $part): bool
+    {
+        if (!str_starts_with($part, '(') || !str_ends_with($part, ')')) {
+            return false;
+        }
+
+        $depth = 0;
+        $quote = null;
+        $last = \strlen($part) - 1;
+
+        for ($i = 0; $i <= $last; ++$i) {
+            $char = $part[$i];
+
+            if (null !== $quote) {
+                if ($char === $quote) {
+                    $quote = null;
+                }
+                continue;
+            }
+
+            if ('\'' === $char || '"' === $char) {
+                $quote = $char;
+            } elseif ('(' === $char) {
+                ++$depth;
+            } elseif (')' === $char && 0 === --$depth && $i < $last) {
+                return false; // the first bracket closes before the end
+            }
+        }
+
+        return 0 === $depth;
     }
 
     /**

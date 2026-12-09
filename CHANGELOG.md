@@ -2,6 +2,16 @@
 
 All notable changes of this bundle. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), the versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+
+- Conditions with brackets are understood: `(A OR B) AND C` and `!(A AND B)`. `AND` and `OR` split a condition only outside of brackets and quotes; before, `!(__parent.a AND __parent.b)` was split inside the bracket, was not understood and left the field mandatory. `AND`/`OR` inside a quoted value stay part of the value.
+
+### Changed
+
+- `composer.json`: homepage and support links; the version in `src/Resources/js/package.json` follows the package (1.2.0).
+
 ## [1.2.0] - 2026-10-02
 
 ### Added
