@@ -25,10 +25,13 @@ The bundle understands the small expressions that are typically used for `visibl
 | `__parent.x in ['a', 'b']` | `x` is one of the values |
 | `__parent.x` | `x` is set and not `false`, `0` or empty |
 | `!__parent.x` | the opposite |
-| `!(...)` | negation of a group |
+| `(...)` | group: `(A OR B) AND C` |
+| `!(...)` | negation of a group, also `!(A AND B)` |
 | `A AND B`, `A && B` | both hold |
 | `A OR B`, `A \|\| B` | one holds (`AND` binds stronger than `OR`) |
 | `false` | the field or block is never visible (or never disabled) |
+
+`AND` and `OR` inside quotes belong to the value: `__parent.x == 'A OR B'` compares with the text `A OR B`.
 
 At the **top level of a form** a name without `__parent.` (`select_view == 'table'`) means a field of the same object, as in the admin. In a block it means a field of the form, and is **not** understood.
 
