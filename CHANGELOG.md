@@ -2,7 +2,7 @@
 
 All notable changes of this bundle. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), the versions follow [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [1.2.2] - 2026-12-22
 
 ### Fixed
 
@@ -10,7 +10,13 @@ All notable changes of this bundle. The format follows [Keep a Changelog](https:
 
 ### Changed
 
-- `composer.json`: homepage and support links; the version in `src/Resources/js/package.json` follows the package (1.2.0).
+- The version in `src/Resources/js/package.json` follows the package (1.2.2).
+
+## [1.2.1] - 2026-12-15
+
+### Changed
+
+- `composer.json` has `homepage` and `support` (issues, source), so tools that read the package metadata can link to the repository.
 
 ## [1.2.0] - 2026-10-02
 
