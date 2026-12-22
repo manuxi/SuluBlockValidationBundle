@@ -25,10 +25,13 @@ Das Bundle versteht die kleinen Ausdrücke, die üblicherweise für `visibleCond
 | `__parent.x in ['a', 'b']` | `x` ist einer der Werte |
 | `__parent.x` | `x` ist gesetzt und nicht `false`, `0` oder leer |
 | `!__parent.x` | das Gegenteil |
-| `!(...)` | Verneinung einer Gruppe |
+| `(...)` | Gruppe: `(A OR B) AND C` |
+| `!(...)` | Verneinung einer Gruppe, auch `!(A AND B)` |
 | `A AND B`, `A && B` | beide gelten |
 | `A OR B`, `A \|\| B` | eines gilt (`AND` bindet stärker als `OR`) |
 | `false` | das Feld oder der Block ist nie sichtbar (bzw. nie deaktiviert) |
+
+`AND` und `OR` in Anführungszeichen gehören zum Wert: `__parent.x == 'A OR B'` vergleicht mit dem Text `A OR B`.
 
 Auf der **obersten Ebene eines Formulars** bedeutet ein Name ohne `__parent.` (`select_view == 'table'`) ein Feld desselben Objekts, wie im Admin. In einem Block meint er ein Feld des Formulars und wird **nicht** verstanden.
 
