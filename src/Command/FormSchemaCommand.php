@@ -77,8 +77,23 @@ final class FormSchemaCommand extends Command
             return Command::FAILURE;
         }
 
-        $data = json_decode((string) file_get_contents((string) $check));
-        $result =(new Validator(null, 20))->validate($data, $schema);
+        $file = (string) $check;
+        $content = is_file($file) && is_readable($file) ? file_get_contents($file) : false;
+        if (false === $content) {
+            $io->error(\sprintf('The file "%s" does not exist or cannot be read.', $file));
+
+            return Command::FAILURE;
+        }
+
+        try {
+            $data = json_decode($content, false, 512, \JSON_THROW_ON_ERROR);
+        } catch (\JsonException $e) {
+            $io->error(\sprintf('The file "%s" is not valid JSON: %s', $file, $e->getMessage()));
+
+            return Command::FAILURE;
+        }
+
+        $result = (new Validator(null, 20))->validate($data, $schema);
         if ($result->isValid()) {
             $io->success('The data is valid.');
 
@@ -86,7 +101,7 @@ final class FormSchemaCommand extends Command
         }
 
         $error = $result->error();
-        $io->error('The data is not valid: ' . ($error?->message() ?? 'unknown'));
+        $io->error(\sprintf('The data does not match the schema of the template "%s": %s', $input->getArgument('template'), $error?->message() ?? 'unknown'));
         foreach ($error?->subErrors() ?? [] as $sub) {
             $io->writeln(' - /' . implode('/', $sub->data()->fullPath()) . ': ' . $sub->message());
         }
