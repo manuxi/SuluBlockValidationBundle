@@ -9,6 +9,7 @@ use PHPUnit\Framework\TestCase;
 use Sulu\Bundle\AdminBundle\Metadata\FormMetadata\FormMetadata;
 use Sulu\Bundle\AdminBundle\Metadata\FormMetadata\TypedFormMetadata;
 use Sulu\Bundle\AdminBundle\Metadata\FormMetadata\XmlTemplateFormMetadataLoader;
+use Sulu\Bundle\AdminBundle\Metadata\SchemaMetadata\ArrayMetadata;
 use Sulu\Bundle\AdminBundle\Metadata\SchemaMetadata\PropertyMetadata;
 use Sulu\Bundle\AdminBundle\Metadata\SchemaMetadata\SchemaMetadata;
 use Symfony\Component\Console\Command\Command;
@@ -104,10 +105,21 @@ class FormSchemaCommandTest extends TestCase
         yield 'JSON null' => ['null'];
     }
 
+    public function testAMissingFieldIsNamedWithItsPath(): void
+    {
+        $tester = $this->check($this->file('{"title": "Hello", "blocks": [{"columns": 2}, {}]}'));
+
+        $this->assertSame(Command::FAILURE, $tester->getStatusCode());
+        $this->assertStringContainsString('/blocks/1: The required properties (columns) are missing', $this->display($tester));
+    }
+
     private function check(string $file): CommandTester
     {
         $form = new FormMetadata();
-        $form->setSchema(new SchemaMetadata([new PropertyMetadata('title', true)]));
+        $form->setSchema(new SchemaMetadata([
+            new PropertyMetadata('title', true),
+            new PropertyMetadata('blocks', false, new ArrayMetadata(new SchemaMetadata([new PropertyMetadata('columns', true)]))),
+        ]));
         $typed = new TypedFormMetadata();
         $typed->addForm('default', $form);
 

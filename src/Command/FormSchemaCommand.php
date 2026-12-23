@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Manuxi\SuluBlockValidationBundle\Command;
 
+use Opis\JsonSchema\Errors\ErrorFormatter;
 use Opis\JsonSchema\Validator;
 use Sulu\Bundle\AdminBundle\Metadata\FormMetadata\XmlTemplateFormMetadataLoader;
 use Symfony\Component\Console\Attribute\AsCommand;
@@ -100,10 +101,12 @@ final class FormSchemaCommand extends Command
             return Command::SUCCESS;
         }
 
-        $error = $result->error();
-        $io->error(\sprintf('The data does not match the schema of the template "%s": %s', $input->getArgument('template'), $error?->message() ?? 'unknown'));
-        foreach ($error?->subErrors() ?? [] as $sub) {
-            $io->writeln(' - /' . implode('/', $sub->data()->fullPath()) . ': ' . $sub->message());
+        $io->error(\sprintf('The data does not match the schema of the template "%s".', $input->getArgument('template')));
+        // one line per failed rule, with the path in the data: errors inside blocks are nested deeply
+        foreach ((new ErrorFormatter())->format($result->error()) as $path => $messages) {
+            foreach ($messages as $message) {
+                $io->writeln(' - ' . $path . ': ' . $message);
+            }
         }
 
         return Command::FAILURE;
