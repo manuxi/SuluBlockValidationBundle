@@ -125,6 +125,8 @@ bin/adminconsole sulu:block-validation:schema page default --check=page.json # D
 
 Die Prüfung nutzt dasselbe Schema, das der Admin an den Browser schickt, einschließlich der globalen Blöcke. So lässt sich ein Formular ohne Browser testen, zum Beispiel in einem PHPUnit-Test des eigenen Projekts.
 
+`--check` endet nur dann mit Exit-Code 0, wenn die Daten gültig sind. Sonst sagt die Meldung, was los ist: Die Datei fehlt oder ist nicht lesbar, sie ist kein gültiges JSON, oder die Daten passen nicht zum Schema (mit Pfad und Name des betroffenen Feldes, zum Beispiel nach einer Änderung am Template). Fehler gehen nach stderr, alle mit Exit-Code 1. Die Datei muss UTF-8 sein, ein Byte Order Mark wird ignoriert. Es werden nicht unbedingt alle Fehler auf einmal aufgeführt (zum Beispiel werden Blöcke nicht geprüft, solange darüber ein Pflichtfeld fehlt); nach dem Korrigieren die Prüfung erneut ausführen. Erlaubt das Schema mehrere Formen eines Werts (`anyOf`), bekommt jede Form eine eigene Zeile, und der Wert muss zu einer davon passen.
+
 ## Grenzen
 
 - Verstanden werden nur Bedingungen auf den Daten des Formulars, nicht auf Benutzer, Sprache oder Dienste.

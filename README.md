@@ -125,6 +125,8 @@ bin/adminconsole sulu:block-validation:schema page default --check=page.json # v
 
 The check uses the same schema the admin sends to the browser, including the global blocks. This is how a form can be tested without a browser, for example in a PHPUnit test of your own project.
 
+`--check` ends with exit code 0 only if the data is valid. Otherwise the message says what is wrong: the file does not exist or cannot be read, it is not valid JSON, or the data does not match the schema (with the path and the name of the field concerned, for example after a template has changed). Errors go to stderr, all with exit code 1. The file has to be UTF-8, a byte order mark is ignored. Not necessarily all errors are listed at once (for example, blocks are not checked while a required field above is missing); run the check again after fixing. Where the schema allows several forms of a value (`anyOf`), each form gets its own line, and the value has to match one of them.
+
 ## Limits
 
 - Only conditions on the data of the form are understood, not conditions on the user, the locale or services.
